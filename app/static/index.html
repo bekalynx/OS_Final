@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.dataset.theme = localStorage.theme || "dark";</script>
+  <title>RT·Lab · Run</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/run.css">
+  <link rel="stylesheet" href="/static/css/fx3d.css">
+</head>
+<body class="app">
+  <header class="topbar" id="topbar"></header>
+
+  <main class="run-main">
+    <div class="rig" id="rig">
+      <section class="dev card" id="device">
+        <header class="dev-head">
+          <div class="dev-title"><span class="dev-led" id="devLed"></span><div><h1>Scheduler console</h1><small>three periodic tasks · fixed-priority preemptive · FreeRTOS</small></div></div>
+          <span class="spacer"></span>
+          <div class="seg" id="tabs" role="tablist">
+            <button class="on" data-tab="manual" role="tab">Enter numbers</button>
+            <button data-tab="csv" role="tab">CSV file</button>
+            <button data-tab="import" role="tab">Import results</button>
+          </div>
+          <span class="pill" id="runState">idle</span>
+        </header>
+
+        <div class="dev-body">
+          <!-- ============ keys: input ============ -->
+          <div class="dev-keys">
+          <!-- manual -->
+          <div class="pane" id="pane-manual">
+            <div class="grid2">
+              <label class="field">Scenario name<input id="m-name" type="text" value="medium-load" maxlength="60"></label>
+              <label class="field">Simulation horizon (ticks)
+                <div class="with-chips"><input id="m-horizon" type="number" value="1000" min="100" max="20000" step="100">
+                  <div class="mini-chips" id="horizonChips"><button data-v="400">400</button><button data-v="1000">1k</button><button data-v="2000">2k</button><button data-v="5000">5k</button></div></div>
+              </label>
+            </div>
+
+            <div class="presets">
+              <div><span class="eyebrow">Load preset</span>
+                <div class="seg sm" id="loadPresets"><button data-load="low">Low 35%</button><button data-load="medium" class="on">Medium 68%</button><button data-load="high">High 92%</button></div></div>
+              <div><span class="eyebrow">Priority order</span>
+                <div class="seg sm" id="prioPresets"><button data-prio="rms">RMS</button><button data-prio="inverted">Inverted</button><button data-prio="equal">Equal</button><button data-prio="custom" class="on">Custom</button></div></div>
+            </div>
+
+            <table class="task-grid">
+              <thead><tr><th>Task</th><th>Period <small>T (ticks)</small></th><th>Execution <small>C (ticks)</small></th><th>Priority <small>1–6, higher runs first</small></th><th>Utilization</th></tr></thead>
+              <tbody>
+                <tr data-i="1"><td><span class="tag t1"><i></i>T1</span></td><td><input id="m-p1" type="number" value="50" min="10" max="1000"></td><td><input id="m-c1" type="number" value="12" min="1" max="1000"></td><td><input id="m-prio1" type="number" value="4" min="1" max="6"></td><td><div class="ubar"><b class="t1"></b></div><span class="num" id="u1">24.0%</span></td></tr>
+                <tr data-i="2"><td><span class="tag t2"><i></i>T2</span></td><td><input id="m-p2" type="number" value="100" min="10" max="1000"></td><td><input id="m-c2" type="number" value="24" min="1" max="1000"></td><td><input id="m-prio2" type="number" value="3" min="1" max="6"></td><td><div class="ubar"><b class="t2"></b></div><span class="num" id="u2">24.0%</span></td></tr>
+                <tr data-i="3"><td><span class="tag t3"><i></i>T3</span></td><td><input id="m-p3" type="number" value="200" min="10" max="1000"></td><td><input id="m-c3" type="number" value="40" min="1" max="1000"></td><td><input id="m-prio3" type="number" value="2" min="1" max="6"></td><td><div class="ubar"><b class="t3"></b></div><span class="num" id="u3">20.0%</span></td></tr>
+              </tbody>
+            </table>
+
+
+            <label class="field narrow">Repeats per scenario
+              <input id="m-repeats" type="number" value="2" min="1" max="10"></label>
+          </div>
+
+          <!-- csv -->
+          <div class="pane hidden" id="pane-csv">
+            <div class="drop" id="csvDrop" tabindex="0">
+              <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" hidden>
+              <span class="drop-ico" id="csvIco"></span>
+              <div><b>Drop a scenario CSV here</b> or click to browse</div>
+              <small>columns: <code>name, p1,p2,p3, c1,c2,c3, prio1,prio2,prio3, horizon, repeats</code> · optional <code>policy</code> (rms|inverted|equal) and <code>util</code> (low|medium|high)</small>
+            </div>
+            <div class="row">
+              <select id="sampleSel" aria-label="Ready-made CSV"><option value="">Ready-made scenario files…</option></select>
+              <a class="btn sm ghost" href="/api/template.csv">Template ↓</a>
+            </div>
+            <div id="csvEditorWrap" class="hidden">
+              <div class="row between"><span class="eyebrow" id="csvName">scenarios.csv</span><button class="btn sm ghost" id="csvClear" type="button">Clear</button></div>
+              <textarea id="csvText" rows="6" spellcheck="false"></textarea>
+            </div>
+            <div id="csvPreview"></div>
+          </div>
+
+          <!-- import -->
+          <div class="pane hidden" id="pane-import">
+            <p class="muted tight">Already have simulator output? Drop the <code>*_jobs.csv</code> (required) with optional <code>*_trace.csv</code> and <code>*_summary.csv</code>, such as files from <code>results/raw/</code>. They are analysed directly, no simulation needed.</p>
+            <div class="drop" id="impDrop" tabindex="0">
+              <input type="file" id="impFile" accept=".csv" multiple hidden>
+              <span class="drop-ico" id="impIco"></span>
+              <div><b>Drop result CSV files here</b> or click to browse</div>
+              <small>multiple files allowed</small>
+            </div>
+            <ul class="files" id="impList"></ul>
+            <div class="row"><label class="field grow">Title<input id="impTitle" type="text" placeholder="Imported results"></label>
+              <button class="btn primary" id="impGo" disabled type="button">Import &amp; analyze →</button></div>
+          </div>
+
+          <div class="variants" id="variantsBox">
+            <span class="eyebrow">Also run these priority orders</span>
+            <label class="check"><input type="checkbox" value="rms"> RMS</label>
+            <label class="check"><input type="checkbox" value="inverted"> Inverted</label>
+            <label class="check"><input type="checkbox" value="equal"> Equal</label>
+            <small class="dim">adds a re-prioritised copy of every scenario so you can compare them</small>
+          </div>
+          </div>
+
+          <!-- ============ screen + run ============ -->
+          <div class="dev-side" id="runSide">
+            <div class="screen" id="screen">
+              <canvas id="sky" aria-label="3D preview of the schedule" title="Drag to orbit · hover a block for details"></canvas>
+              <div class="hud tl">
+                <span class="eyebrow">Live preview</span>
+                <b class="num" id="uTotal">Σ U = –</b>
+                <span id="uVerdict" class="pill good">–</span>
+              </div>
+              <div class="hud tr" id="skyInfo"></div>
+              <div class="hud bl"><div class="rta-chips" id="rtaChips"></div></div>
+              <div class="scan" id="scan"></div>
+              <div class="meter" aria-hidden="true" id="theory"><div class="seg-u t1" id="mu1"></div><div class="seg-u t2" id="mu2"></div><div class="seg-u t3" id="mu3"></div>
+                <span class="mark" style="left:64.98%"><em>RMS 78%</em></span><span class="mark" style="left:83.33%"><em>100%</em></span></div>
+            </div>
+
+            <div class="keypad">
+              <button class="btn primary xl runkey" id="runBtn" type="button"></button>
+              <button class="btn danger xl hidden" id="cancelBtn" type="button"></button>
+            </div>
+            <div class="opts">
+              <label class="check"><input type="checkbox" id="optRebuild"> Rebuild C first</label>
+              <label class="check"><input type="checkbox" id="optRecal"> Recalibrate CPU</label>
+            </div>
+
+            <div class="readout">
+              <div class="plan" id="plan">
+                <div><b class="num" id="planScen">0</b><span>scenarios</span></div>
+                <div><b class="num" id="planRuns">0</b><span>simulation runs</span></div>
+                <div><b class="num" id="planEta">–</b><span>estimated time</span></div>
+              </div>
+              <ul class="notes" id="planNotes"></ul>
+            </div>
+
+            <ol class="phases" id="phases">
+              <li data-p="build"><i>1</i>Compile</li><li data-p="calibrate"><i>2</i>Calibrate</li>
+              <li data-p="simulate"><i>3</i>Simulate</li><li data-p="analyze"><i>4</i>Analyze</li>
+            </ol>
+            <div class="progress"><div class="bar" id="bar"></div></div>
+            <div class="progress-meta"><span id="progText">Waiting for input</span><span class="num" id="elapsed"></span></div>
+
+            <ul class="queue" id="queue"></ul>
+
+            <div class="result hidden" id="result">
+              <div class="result-kpis" id="resultKpis"></div>
+              <div class="result-actions">
+                <a class="btn primary" id="goAnalyze" href="#">Analyze results →</a>
+                <a class="btn" id="expCsv" href="#">Results CSV</a>
+                <a class="btn" id="expZip" href="#">Bundle .zip</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============ LIVE LOG ============ -->
+  <section class="console" id="console">
+    <div class="console-resize" id="consoleResize" title="Drag to resize"></div>
+    <div class="console-head">
+      <span class="dot" id="consoleDot"></span><h2>Live log</h2><span class="dim num" id="consoleCount">0 lines</span>
+      <span class="spacer"></span>
+      <div class="seg sm" id="logFilter"><button class="on" data-f="all">All</button><button data-f="build">Build</button><button data-f="sim">Simulator</button><button data-f="analysis">Analysis</button><button data-f="system">System</button></div>
+      <label class="check sm"><input type="checkbox" id="autoScroll" checked> Follow</label>
+      <button class="btn sm ghost" id="logCopy" type="button">Copy</button>
+      <button class="btn sm ghost" id="logSave" type="button">Save</button>
+      <button class="btn sm ghost" id="logClear" type="button">Clear</button>
+      <button class="btn sm ghost" id="logToggle" type="button" title="Collapse / expand">▾</button>
+    </div>
+    <div class="console-body" id="logBody" role="log" aria-live="polite"></div>
+  </section>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/fx.js"></script>
+  <script src="/static/js/scene3d.js"></script>
+  <script src="/static/js/run.js"></script>
+  <script src="/static/js/run3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.dataset.theme = localStorage.theme || "dark";</script>
+  <title>RT·Lab · Analysis</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/fx3d.css">
+  <link rel="stylesheet" href="/static/css/analysis.css">
+  <link rel="stylesheet" href="/static/css/playback.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="an-main">
+    <div id="empty" class="empty hidden"></div>
+    <div id="loading" class="empty"><div class="spin"></div><p>Analysing with pandas / numpy / matplotlib…</p></div>
+
+    <div id="content" class="hidden">
+      <section class="hero">
+        <div class="hero-text">
+          <div class="eyebrow">Analysis</div>
+          <h1 id="title">–</h1>
+          <div class="meta" id="meta"></div>
+        </div>
+        <div class="hero-actions">
+          <a class="btn" href="/">← New run</a>
+          <select class="btn cmp-sel hidden" id="cmpSel" title="Compare this run with another run"></select>
+          <button class="btn danger ghost" id="delBtn" type="button">Delete</button>
+          <div class="menu"><button class="btn primary" id="exportBtn" type="button"></button>
+            <div class="menu-pop hidden" id="exportPop" style="width:300px"></div></div>
+        </div>
+      </section>
+
+      <section class="kpis" id="kpis"></section>
+
+      <section class="block land-wrap" id="land3d">
+        <div class="block-head"><h2>3D overview</h2><span class="dim">drag to orbit · hover for values · click a bar to focus that scenario</span></div>
+        <div class="land">
+          <div class="screen" id="landScreen"><canvas id="landCv" aria-label="3D bar chart of every scenario and task"></canvas>
+            <div class="hud tl"><span class="eyebrow">Deadline landscape</span>
+              <div class="seg sm" id="landMetric"><button class="on" data-m="maxrd">Max R / D</button><button data-m="miss">Miss rate</button><button data-m="meanrd">Mean R / D</button></div></div>
+            <div class="hud tr legend3d"><span><i style="background:var(--t1)"></i>T1</span><span><i style="background:var(--t2)"></i>T2</span><span><i style="background:var(--t3)"></i>T3</span></div>
+            <div class="hud bl dim" id="landNote"></div>
+          </div>
+          <div class="screen" id="skyScreen"><canvas id="sky2" aria-label="3D schedule of the selected scenario"></canvas>
+            <div class="hud tl"><span class="eyebrow">3D schedule · measured</span><b id="sky2Title">–</b></div>
+            <div class="hud tr" id="sky2Info"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Findings</h2><span class="dim">generated from the measured numbers</span></div>
+        <div class="insights" id="insights"></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Scenario comparison</h2><span class="dim">click a row to focus the charts on it</span></div>
+        <div class="tbl-wrap"><table class="tbl" id="scenTbl"></table></div>
+      </section>
+
+      <section class="block" id="explore">
+        <div class="fig-controls" id="focusBar">
+          <label class="field">Scenario<select id="fcScenario"></select></label>
+          <label class="field">Repeat<select id="fcRep"></select></label>
+          <label class="field">Compare with<select id="fcCompare"></select></label>
+          <span class="dim focus-hint">The playback and the charts below follow this selection.</span>
+        </div>
+
+        <div class="block-head" id="pbHead"><h2>Schedule playback</h2><span class="dim">replay the CPU schedule tick by tick · <span class="kbd">Space</span> play/pause · <span class="kbd">←</span><span class="kbd">→</span> step · click the timeline to jump</span></div>
+        <div class="card pb">
+          <div class="pb-bar">
+            <button class="btn sm" id="pbReset" type="button" title="Back to tick 0">⏮</button>
+            <button class="btn sm primary" id="pbPlay" type="button"></button>
+            <button class="btn sm" id="pbStep" type="button">+1 tick</button>
+            <button class="btn sm" id="pbMiss" type="button" title="Jump to the next missed deadline">⏭ next miss</button>
+            <label class="field inline">Speed<select id="pbSpeed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select></label>
+            <label class="field inline">Window<select id="pbWin"><option value="100">100 ticks</option><option value="200" selected>200 ticks</option><option value="400">400 ticks</option><option value="full">whole run</option></select></label>
+            <label class="check sm"><input type="checkbox" id="pbLoop"> loop</label>
+            <span class="spacer"></span><span class="num pb-readout">tick <b id="pbTick">0</b> / <span id="pbMax">0</span></span>
+          </div>
+          <input type="range" id="pbScrub" min="0" max="100" step="0.1" value="0" aria-label="Playback position">
+          <div id="pbViews"></div>
+        </div>
+
+        <div class="block-head" id="figs" style="margin-top:34px"><h2>Visualizations</h2>
+          <span class="dim" id="figSub">hover for exact values · drag to zoom · double-click to reset · click legend entries to hide series</span></div>
+        <div class="viz-controls">
+          <div class="field"><span>View</span><div class="seg" id="fcView"><button class="on" data-v="interactive">Interactive</button><button data-v="static">Static (matplotlib)</button></div></div>
+          <label class="field" data-need="window">Timeline from tick<input id="fcT0" type="number" min="0" step="10"></label>
+          <label class="field" data-need="window">to tick<input id="fcT1" type="number" min="10" step="10"></label>
+          <div class="field" id="pngThemeField"><span>PNG theme</span><div class="seg" id="fcTheme"><button class="on" data-t="dark">Dark</button><button data-t="light">Light</button></div></div>
+        </div>
+        <div class="fig-grid" id="figGrid"></div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Per-task metrics</h2><div class="filters"><select id="ptScenario" aria-label="Scenario filter"></select>
+          <div class="seg sm" id="ptTask"><button class="on" data-t="">All</button><button data-t="T1">T1</button><button data-t="T2">T2</button><button data-t="T3">T3</button></div></div></div>
+        <div class="tbl-wrap tall"><table class="tbl" id="taskTbl"></table></div>
+        <p class="dim foot">R = response time in ticks (completion − release). Jitter = max R − min R. Slack = deadline − completion. R* = worst-case response from ideal RTA.</p>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Job records</h2><div class="filters"><select id="jbScenario" aria-label="Scenario"></select>
+          <select id="jbTask" aria-label="Task"><option value="">All tasks</option><option>T1</option><option>T2</option><option>T3</option></select>
+          <label class="check"><input type="checkbox" id="jbMissed"> missed only</label></div></div>
+        <div class="tbl-wrap tall"><table class="tbl" id="jobTbl"></table></div>
+        <div class="pager"><button class="btn sm" id="jbPrev">← Prev</button><span class="dim num" id="jbInfo"></span><button class="btn sm" id="jbNext">Next →</button></div>
+      </section>
+    </div>
+  </main>
+
+  <div class="lightbox hidden" id="lightbox"><div class="lb-bar"><b id="lbTitle"></b><span class="spacer"></span><a class="btn sm" id="lbDl" href="#">Download PNG</a><button class="x" id="lbClose" aria-label="Close">✕</button></div><div class="lb-img"><img id="lbImg" alt=""></div></div>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/fx.js"></script>
+  <script src="/static/vendor/plotly-cartesian.min.js" onerror="window.PLOTLY_FAILED=true"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/playback.js"></script>
+  <script src="/static/js/scene3d.js"></script>
+  <script src="/static/js/analysis.js"></script>
+  <script src="/static/js/analysis3d.js"></script>
+</body>
+</html>

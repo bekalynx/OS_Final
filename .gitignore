@@ -1,0 +1,25 @@
+# Build output (regenerate with `make build`, or the web app builds into build/<os>-<arch>/)
+build/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Generated results (recreate with `make experiments`, `make demo` or the web app)
+results/
+
+# Presentation material (kept locally, not published)
+presentation/
+
+# Local screenshots
+Screenshot_*.png
+
+# Local caches (toolchain downloads, CPU calibration, source backups)
+.cache/
+
+# Editors / OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp

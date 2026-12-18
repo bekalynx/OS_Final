@@ -1,0 +1,5 @@
+# RT·Lab web app (backend + analysis)
+flask>=3.0
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8

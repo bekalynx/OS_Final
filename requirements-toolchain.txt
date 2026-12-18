@@ -1,0 +1,5 @@
+# Optional: a C toolchain from PyPI, for machines without gcc/cmake and without root.
+# `make setup` installs these only when no system C compiler is found.
+cmake
+ninja
+ziglang

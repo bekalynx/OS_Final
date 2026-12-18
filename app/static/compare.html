@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>document.documentElement.dataset.theme = localStorage.theme || "dark";</script>
+  <title>RT·Lab · Compare runs</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/fx3d.css">
+  <link rel="stylesheet" href="/static/css/analysis.css">
+  <link rel="stylesheet" href="/static/css/compare.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+  <main class="an-main">
+    <section class="hero" style="margin-bottom:18px">
+      <div class="hero-text"><div class="eyebrow">Compare</div><h1>Compare two runs</h1>
+        <p class="muted" style="margin:0">Spot what changed between two experiments: priorities, load, or a different C configuration. Scenarios are matched by name.</p></div>
+    </section>
+
+    <div class="cmp-picks card">
+      <label class="field"><span><i class="ab a">A</i> baseline run</span><select id="selA"></select></label>
+      <button class="iconbtn" id="swap" type="button" title="Swap A and B"></button>
+      <label class="field"><span><i class="ab b">B</i> compared run</span><select id="selB"></select></label>
+    </div>
+
+    <div id="empty" class="empty hidden"></div>
+    <div id="content" class="hidden">
+      <div class="cmp-heads" id="heads"></div>
+      <section class="kpis" id="kpis"></section>
+      <p class="note-line hidden" id="matchNote"></p>
+
+      <section class="block"><div class="block-head"><h2>Scenario by scenario</h2><span class="dim">Δ = B − A · green = B is better, red = B is worse</span></div>
+        <div class="tbl-wrap"><table class="tbl" id="scTbl"></table></div></section>
+
+      <section class="block"><div class="block-head"><h2>Charts</h2><span class="dim">hover for exact values</span></div>
+        <div class="fig-grid">
+          <article class="fig wide rise"><div class="fig-head"><b>Deadline-miss rate</b><span class="about">outlined bar = A, filled bar = B</span></div><div class="fig-plot" id="chMiss"></div></article>
+          <article class="fig rise"><div class="fig-head"><b>Change in miss rate</b><span class="about">B − A per scenario and task, in percentage points</span></div><div class="fig-plot" id="chDelta"></div></article>
+          <article class="fig rise"><div class="fig-head"><b>95th-percentile response / deadline</b><span class="about">outlined = A, filled = B</span></div><div class="fig-plot" id="chP95"></div></article>
+        </div></section>
+
+      <section class="block"><div class="block-head"><h2>Per-task differences</h2></div>
+        <div class="tbl-wrap tall"><table class="tbl" id="tkTbl"></table></div></section>
+
+      <section class="block"><div class="block-head"><h2>Findings in each run</h2></div><div class="cmp-ins" id="ins"></div></section>
+    </div>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/fx.js"></script>
+  <script src="/static/vendor/plotly-cartesian.min.js" onerror="window.PLOTLY_FAILED=true"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/compare.js"></script>
+</body>
+</html>
